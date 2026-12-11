@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VINSMOKE</title>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;900&family=Srisakdi:wght@700&family=Bai+Jamjuree:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#000;--bone:#ece6da;--blood:#b3121f;--ash:#8b8680;--d:"Grenze Gotisch",Srisakdi,serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--bone);font-family:"Bai Jamjuree",sans-serif;overflow-x:hidden}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:3}
+.lang{position:fixed;top:16px;right:16px;z-index:5;display:flex;border:1px solid #ece6da44;border-radius:40px;padding:3px;background:#000c}
+.lang button{border:0;background:0;color:var(--ash);font:inherit;padding:6px 15px;border-radius:30px;cursor:pointer}
+.lang button.on{background:var(--blood);color:#fff}
+header{position:relative;height:100vh;min-height:560px;display:flex;align-items:center;padding:0 6%}
+header::before{content:"";position:absolute;inset:0 0 0 35%;background:url(banner.jpg) center/cover;-webkit-mask-image:linear-gradient(90deg,#0000,#000 40%),linear-gradient(#000 75%,#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
+.hero{position:relative;z-index:1}
+h1{font:900 clamp(72px,15vw,230px)/.85 var(--d);background:linear-gradient(105deg,#fff 20%,#8d877c 38%,#fff 48%,var(--blood) 62%,#fff 80%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px #000);animation:shine 2.6s ease-out both}
+@keyframes shine{from{background-position:100%;opacity:0;letter-spacing:.12em}}
+.hero p{font:700 clamp(20px,3vw,34px) var(--d);margin:18px 0 28px}
+.hero a{display:inline-block;color:#fff;background:var(--blood);padding:13px 34px;text-decoration:none;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+main{max-width:1180px;margin:auto;padding:60px 18px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:20px}
+.bar strong{font:900 44px var(--d)}
+input{width:min(320px,100%);background:0;border:0;border-bottom:2px solid var(--blood);color:var(--bone);font:inherit;padding:10px 2px}
+h2{font:900 34px var(--d);margin:46px 0 18px;display:flex;align-items:center;gap:16px}
+h2::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--blood),#0000)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:18px}
+.first{grid-template-columns:repeat(auto-fit,minmax(220px,280px));justify-content:center}
+.card{position:relative;aspect-ratio:3/4.3;overflow:hidden;border-radius:120px 120px 8px 8px;border:1px solid #ece6da55;background:#0c0a0a;transition:transform .15s,border-color .3s}
+.card img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.15);transition:.4s}
+.card:hover{border-color:var(--blood)}.card:hover img{filter:none;transform:scale(1.07)}
+.card div{position:absolute;inset:auto 0 0;padding:50px 10px 14px;text-align:center;background:linear-gradient(#0000,#000 55%);overflow-wrap:anywhere}
+.card b{display:block;font-size:17px}.card small{display:block;color:var(--ash);font-size:12px}
+.msg{text-align:center;color:var(--ash);padding:60px 0}
+footer{text-align:center;font:900 clamp(48px,13vw,170px) var(--d);color:#0000;-webkit-text-stroke:1px #ece6da44;padding:30px 0}
+@media(max-width:700px){header{align-items:flex-end;padding-bottom:50px;justify-content:center;text-align:center}header::before{inset:0}.grid{grid-template-columns:1fr 1fr;gap:10px}}
+@media(prefers-reduced-motion:reduce){h1{animation:none}canvas{display:none}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="lang"><button data-l="th">ไทย</button><button data-l="en">EN</button></div>
+<header><div class="hero"><h1>Vinsmoke</h1><p id="tag"></p><a href="#members" id="go"></a></div></header>
+<main id="members">
+ <div class="bar"><strong id="count"></strong><input id="q"></div>
+ <div id="list"></div>
+</main>
+<footer>Vinsmoke</footer>
+<script>
+const T={th:{tag:"ครอบครัวที่ไม่มีวันถูกลืม",go:"ดูสมาชิก",count:"สมาชิก",q:"ค้นหาชื่อ...",joined:"เข้าร่วม",empty:"ยังไม่มีรายชื่อ เปิดบอทแล้วรอสักครู่",none:"ไม่พบชื่อนี้ ลองค้นคำอื่น"},
+en:{tag:"A family never forgotten",go:"Meet the members",count:"Members",q:"Search name...",joined:"Joined",empty:"No members yet. Start the bot and wait a moment.",none:"No match. Try another name."}};
+let lang="th",data={members:[]},last="";
+try{if(localStorage.getItem("lang")==="en")lang="en"}catch(e){}
+const $=id=>document.getElementById(id);
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function draw(){
+ const t=T[lang],all=data.members;document.documentElement.lang=lang;
+ document.querySelectorAll("[data-l]").forEach(b=>b.className=b.dataset.l===lang?"on":"");
+ $("tag").textContent=t.tag;$("go").textContent=t.go;$("q").placeholder=t.q;$("count").textContent=t.count+" "+all.length;
+ const q=$("q").value.toLowerCase(),list=$("list");list.replaceChildren();
+ const shown=all.filter(m=>(m.name+" "+m.user).toLowerCase().includes(q));
+ if(!shown.length){list.append(el("p",all.length?t.none:t.empty,"msg"));return}
+ [...new Set(shown.map(m=>m.role))].forEach(role=>{
+  const ms=shown.filter(m=>m.role===role),h=el("h2",role||t.count),g=el("div","",role===all[0].role?"grid first":"grid");
+  ms.forEach(m=>{const c=el("article","","card"),i=el("img"),d=el("div");i.src=(m.avatar||"").replace("size=128","size=512");i.alt="";i.loading="lazy";
+   d.append(el("b",m.name),el("small","@"+m.user));
+   if(m.joined)d.append(el("small",t.joined+" "+new Date(m.joined).toLocaleDateString(lang==="th"?"th-TH":"en-GB")));
+   c.onpointermove=e=>{const r=c.getBoundingClientRect();c.style.transform=`perspective(600px) rotateY(${((e.clientX-r.left)/r.width-.5)*16}deg) rotateX(${(.5-(e.clientY-r.top)/r.height)*16}deg)`};
+   c.onpointerleave=()=>c.style.transform="";
+   c.append(i,d);g.append(c)});
+  list.append(h,g)});
+}
+document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem("lang",lang)}catch(e){}draw()});
+$("q").oninput=draw;
+async function load(){try{const r=await fetch("api/members");if(r.ok){const d=await r.json(),s=JSON.stringify(d.members);if(s!==last){last=s;data=d;draw()}}}catch(e){}}
+draw();load();setInterval(load,60000);
+const cv=$("fx"),x=cv.getContext("2d");
+const size=()=>{cv.width=innerWidth;cv.height=innerHeight};size();onresize=size;
+const P=Array.from({length:45},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2+.5,s:Math.random()*.0009+.0003}));
+(function tick(){x.clearRect(0,0,cv.width,cv.height);P.forEach((p,i)=>{p.y-=p.s;if(p.y<0){p.y=1;p.x=Math.random()}
+ x.fillStyle=i%3?"#ece6da55":"#e0202faa";x.beginPath();x.arc(p.x*cv.width,p.y*cv.height,p.r,0,7);x.fill()});requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>
