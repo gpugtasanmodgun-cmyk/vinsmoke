@@ -113,6 +113,62 @@ def file(name):
         return web.FileResponse(os.path.join(DIR, name))
     return handler
 
+# ---------- ยืนยันตัวตน: เว็บรับคำขอ แล้วบอท (รันที่เครื่อง) มาดึงไปตรวจและให้ยศ ----------
+V = {"app_id": "", "seen": 0, "jobs": {}, "queue": [], "hits": []}
+V_NEW = asyncio.Event()
+
+def bot_online():
+    return time.time() - V["seen"] < 40
+
+async def v_config(req):
+    return web.json_response({"client_id": V["app_id"] if bot_online() else ""})
+
+async def v_submit(req):
+    now = time.time()
+    V["hits"] = [t for t in V["hits"] if now - t < 60]
+    V["jobs"] = {k: j for k, j in V["jobs"].items() if now - j["at"] < 180}
+    if len(V["hits"]) >= 60:
+        return deny(429, "busy")
+    if not bot_online():
+        return deny(503, "offline")
+    try:
+        body = await req.json()
+        token, guild = str(body["token"]), str(body["guild"])
+    except Exception:
+        return deny(400, "expired")
+    if not (guild.isdigit() and len(guild) <= 20 and 10 <= len(token) <= 200):
+        return deny(400, "expired")
+    V["hits"].append(now)
+    jid = secrets.token_urlsafe(24)
+    V["jobs"][jid] = {"at": now, "state": "wait"}
+    V["queue"].append({"id": jid, "token": token, "guild": guild})
+    V_NEW.set()
+    return web.json_response({"id": jid})
+
+async def v_status(req):
+    job = V["jobs"].get(req.query.get("id", ""))
+    if not job:
+        return deny(404, "expired")
+    return web.json_response({k: v for k, v in job.items() if k != "at"})
+
+async def v_bot(req):
+    if not bot_ok(req):
+        return deny(401, "key")
+    body = await req.json()
+    V.update(app_id=str(body.get("app_id", "")), seen=time.time())
+    for r in body.get("results", []):
+        if job := V["jobs"].get(r.get("id")):
+            job.update({k: r[k] for k in ("state", "name", "avatar") if k in r})
+    if not V["queue"]:
+        V_NEW.clear()
+        try:
+            await asyncio.wait_for(V_NEW.wait(), 20)
+        except asyncio.TimeoutError:
+            pass
+    V["seen"] = time.time()
+    jobs, V["queue"] = [j for j in V["queue"] if j["id"] in V["jobs"]], []
+    return web.json_response({"jobs": jobs})
+
 STATIC = [web.get("/" + n, file(n)) for n in
           ("logo.png", "icon.png", "banner.jpg", "poster.jpg") if os.path.exists(os.path.join(DIR, n))]
 
@@ -140,6 +196,8 @@ app.add_routes([
     web.get("/api/music", music), web.get("/ping", ping),
     web.post("/api/login", login), web.post("/api/admin/save", save),
     web.post("/api/admin/music", upload), web.post("/api/sync", sync),
-    web.post("/api/music-restore", restore)])
+    web.post("/api/music-restore", restore),
+    web.get("/api/verify/config", v_config), web.post("/api/verify", v_submit),
+    web.get("/api/verify/status", v_status), web.post("/api/verify/bot", v_bot)])
 app.cleanup_ctx.append(keepalive)
 web.run_app(app, host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
