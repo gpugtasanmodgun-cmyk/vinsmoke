@@ -182,13 +182,13 @@ canvas{position:fixed;inset:0;pointer-events:none;z-index:4}
    <div class="vcap">VINSMOKE</div>
    <div id="vavwrap"><span id="vph">✦</span><img id="vav" alt="" hidden></div>
    <div id="vname"></div>
-   <div id="vbadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>ยืนยันแล้ว</div>
+   <div id="vbadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>รับยศแล้ว</div>
    <div id="vtime"></div>
   </div></div>
  </div></div></div>
- <div id="vtext"><h2 id="vt">ยืนยันตัวตน</h2><p id="vm" role="status"></p></div>
+ <div id="vtext"><h2 id="vt">รับยศ</h2><p id="vm" role="status"></p></div>
  <div id="vacts">
-  <button id="vgo" type="button">ยืนยันด้วย Discord</button>
+  <button id="vgo" type="button">กดเพื่อรับยศ</button>
   <a id="vhome" href="https://discord.com/channels/@me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 5.6A17 17 0 0015.5 4.3l-.5 1a15.7 15.7 0 00-6 0l-.5-1a17 17 0 00-4.1 1.3C1.8 9.500 1.100 13.300 1.400 17a17 17 0 005.100 2.600l1.100-1.700-1.700-.8.400-.3a12 12 0 0011.4 0l.4.300-1.700.8 1.100 1.700a17 17 0 005.1-2.600c.4-4.300-.7-8-3-11.4zM8.500 14.700c-1 0-1.800-.9-1.800-2s.8-2 1.800-2 1.800.9 1.800 2-.8 2-1.800 2zm7 0c-1 0-1.800-.9-1.800-2s.8-2 1.800-2 1.800.9 1.800 2-.8 2-1.800 2z"/></svg>กลับไปที่ Discord</a>
  </div>
 </div>
@@ -350,12 +350,12 @@ if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
   tilt.style.setProperty("--ry",((e.clientX-r.left)/r.width-.5)*18+"deg");tilt.style.setProperty("--rx",(.5-(e.clientY-r.top)/r.height)*14+"deg")};
  $("vstage").onpointerleave=$("vstage").onpointerup=()=>{tilt.style.removeProperty("--rx");tilt.style.removeProperty("--ry")};
 }
-const ERR={denied:["ยังไม่ได้ยืนยัน","คุณกดยกเลิกไว้ กดปุ่มด้านล่างเพื่อลองใหม่"],
- expired:["การยืนยันหมดอายุ","กดปุ่มด้านล่างเพื่อยืนยันอีกครั้ง"],
+const ERR={denied:["ยังไม่ได้รับยศ","คุณกดยกเลิกไว้ กดปุ่มด้านล่างเพื่อลองใหม่"],
+ expired:["หมดเวลา","กดปุ่มด้านล่างเพื่อรับยศอีกครั้ง"],
  left:["ไม่พบคุณในเซิร์ฟเวอร์","เข้าเซิร์ฟเวอร์ดิสคอร์ดก่อน แล้วลองอีกครั้ง"],
  role:["บอทให้ยศไม่ได้","แจ้งแอดมินให้ใช้ /verify-setup และตรวจลำดับยศของบอท"],
  offline:["บอทยังไม่ออนไลน์","รอสักครู่ แล้วกดลองอีกครั้ง"],
- busy:["มีคนยืนยันพร้อมกันมาก","รอ 1 นาที แล้วกดลองอีกครั้ง"],
+ busy:["มีคนกดรับยศพร้อมกันมาก","รอ 1 นาที แล้วกดลองอีกครั้ง"],
  net:["เชื่อมต่อไม่ได้","ตรวจอินเทอร์เน็ต แล้วกดลองอีกครั้ง"]};
 const set=(t,m,b)=>{$("vt").textContent=t;$("vm").textContent=m;go.hidden=!b;go.textContent=b||"";go.disabled=false;box.classList.remove("busy","err")};
 const fail=c=>{set(...(ERR[c]||ERR.net),"ลองอีกครั้ง");box.classList.add("err")};
@@ -367,12 +367,12 @@ go.onclick=async()=>{go.disabled=true;box.classList.add("busy");try{
 function success(s){
  const im=$("vav");im.onload=()=>{im.hidden=false;$("vph").style.display="none"};im.src=s.avatar;
  $("vname").textContent=s.name;$("vtime").textContent=new Date().toLocaleString("th-TH",{dateStyle:"long",timeStyle:"short"});
- set("ยืนยันตัวตนสำเร็จ","ยินดีต้อนรับ คุณได้รับยศเรียบร้อยแล้ว");box.classList.add("done");
+ set("รับยศสำเร็จ","ยินดีต้อนรับ คุณได้รับยศเรียบร้อยแล้ว");box.classList.add("done");
  for(let i=0;i<26;i++){const p=document.createElement("span"),a=i/26*6.283,d=120+Math.random()*190;p.className="vstar";p.textContent="✦";
   p.style.cssText=`--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;font-size:${9+Math.random()*16}px`;box.append(p);setTimeout(()=>p.remove(),2500)}
 }
 async function finish(){
- set("กำลังยืนยัน","รอสักครู่ ระบบกำลังให้ยศ");box.classList.add("busy");
+ set("กำลังรับยศ","รอสักครู่ ระบบกำลังให้ยศ");box.classList.add("busy");
  try{
   const {id}=await api("api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,guild})});
   for(let i=0;i<40;i++){
@@ -383,7 +383,7 @@ async function finish(){
   fail("offline");
  }catch(e){fail(e)}}
 if(token)finish();else if(h.has("error"))fail("denied");
-else set("ยืนยันตัวตน","ยืนยันด้วยบัญชี Discord ของคุณเพื่อรับยศสมาชิก","ยืนยันด้วย Discord");
+else set("รับยศ","เข้าสู่ระบบด้วยบัญชี Discord ของคุณเพื่อรับยศสมาชิก","กดเพื่อรับยศ");
 })();
 </script>
 </body>
